@@ -74,14 +74,15 @@ python -m pip install -r requirements.txt
 python -B -m unittest discover -s tests -v
 ```
 
-To regenerate the visual experiments in that disposable checkout:
+The package can also be installed locally with visualization dependencies:
 
 ```bash
-python src/run_experiments.py
-python src/animate.py
+python -m pip install '.[visualization]'
+cartpole-experiments --output-dir runs/experiment-01
+cartpole-animate --output-dir runs/experiment-01
 ```
 
-These legacy scripts write to the checkout's `results/` directory. Do not overwrite the committed evidence in a working development checkout.
+The direct script commands remain available with the same `--output-dir` option. Outputs default to `runs/`, not the archived `results/` directory. Each CLI refuses to overwrite existing named outputs; choose a fresh directory for another run. Numerical simulation contracts remain legacy for this packaging milestone.
 
 ## Engineering validation
 

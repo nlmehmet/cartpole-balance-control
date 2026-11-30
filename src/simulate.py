@@ -1,7 +1,10 @@
 """Kapalı çevrim simülasyonu: kuvvet doygunluğu, dış bozucu ve ray sınırı dahil."""
 import numpy as np
 
-from dynamics import Params, rk4_step
+if __package__:
+    from .dynamics import Params, rk4_step
+else:
+    from dynamics import Params, rk4_step
 
 U_MAX = 30.0      # motorun uygulayabileceği maksimum kuvvet (N)
 TRACK = 2.4       # ray yarı uzunluğu (m): |x| bunu aşarsa başarısız

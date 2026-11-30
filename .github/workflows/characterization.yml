@@ -9,7 +9,7 @@ permissions:
 jobs:
   characterization:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -27,3 +27,13 @@ jobs:
         run: |
           "$RUNNER_TEMP/cartpole-venv/bin/python" -B -m unittest discover -s tests -v
           git diff --exit-code -- src requirements.txt results tests/fixtures
+      - name: Verify installed package and CLI output
+        run: |
+          "$RUNNER_TEMP/cartpole-venv/bin/python" -m pip install '.[visualization]'
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/cartpole-venv/bin/python" -B -c 'from cartpole_balance.dynamics import Params; from cartpole_balance.controllers import LQR; LQR(Params())'
+          "$RUNNER_TEMP/cartpole-venv/bin/cartpole-experiments" --output-dir "$RUNNER_TEMP/cartpole-artifacts"
+          "$RUNNER_TEMP/cartpole-venv/bin/cartpole-animate" --output-dir "$RUNNER_TEMP/cartpole-artifacts"
+          for file in compare_pid_lqr.png disturbance.png basin.png lqr_tuning.png lqr_balance.gif; do test -s "$RUNNER_TEMP/cartpole-artifacts/$file"; done
+          cd "$GITHUB_WORKSPACE"
+          git diff --exit-code -- results tests/fixtures

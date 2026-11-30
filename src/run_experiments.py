@@ -1,20 +1,21 @@
-"""Tüm deneyleri çalıştırır ve results/ altına grafikleri kaydeder.
+"""Tüm deneyleri çalıştırır ve seçilen çıktı dizinine grafikleri kaydeder.
 
     python src/run_experiments.py
 """
-from pathlib import Path
+import argparse
 
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
-from controllers import LQR, PID
-from dynamics import Params
-from simulate import is_success, simulate
-
-RESULTS = Path(__file__).resolve().parent.parent / "results"
-RESULTS.mkdir(exist_ok=True)
+if __package__:
+    from .controllers import LQR, PID
+    from .dynamics import Params
+    from .simulate import is_success, simulate
+    from .output_paths import prepare_output
+else:
+    from controllers import LQR, PID
+    from dynamics import Params
+    from simulate import is_success, simulate
+    from output_paths import prepare_output
 
 p = Params()
 DT = 0.005
@@ -36,8 +37,9 @@ def make_lqr():
 CONTROLLERS = {"PID (sadece açı)": make_pid, "PID + konum PD": make_pid_pos, "LQR": make_lqr}
 
 
-def exp1_compare():
+def exp1_compare(output_dir):
     """1) Aynı başlangıç koşulunda üç denetleyici."""
+    import matplotlib.pyplot as plt
     fig, ax = plt.subplots(3, 1, figsize=(8, 8), sharex=True)
     for name, mk in CONTROLLERS.items():
         t, S, U, fail = simulate(mk(), S0, p, T=10, dt=DT)
@@ -52,12 +54,13 @@ def exp1_compare():
     for a in ax:
         a.grid(alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS / "compare_pid_lqr.png", dpi=150)
+    fig.savefig(output_dir / "compare_pid_lqr.png", dpi=150)
     plt.close(fig)
 
 
-def exp2_disturbance():
+def exp2_disturbance(output_dir):
     """2) t=3 s'de arabaya 0.2 s'lik 15 N'luk itme."""
+    import matplotlib.pyplot as plt
     fig, ax = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
     for name, mk in CONTROLLERS.items():
         t, S, U, fail = simulate(mk(), S0, p, T=10, dt=DT, push=(3.0, 0.2, 15.0))
@@ -71,12 +74,13 @@ def exp2_disturbance():
     for a in ax:
         a.grid(alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS / "disturbance.png", dpi=150)
+    fig.savefig(output_dir / "disturbance.png", dpi=150)
     plt.close(fig)
 
 
-def exp3_basin():
+def exp3_basin(output_dir):
     """3) Başlangıç açısı taraması: hangi açıdan başlayınca denge sağlanıyor?"""
+    import matplotlib.pyplot as plt
     angles = np.arange(2, 62, 2)
     rates = {}
     print("\nBaşlangıç açısı taraması (başarılı olan en büyük açı):")
@@ -95,12 +99,13 @@ def exp3_basin():
     ax.set(xlabel="Başlangıç açısı (derece)", title="Denge sağlanan başlangıç açıları (yeşil: başarılı)")
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS / "basin.png", dpi=150)
+    fig.savefig(output_dir / "basin.png", dpi=150)
     plt.close(fig)
 
 
-def exp4_lqr_tuning():
+def exp4_lqr_tuning(output_dir):
     """4) LQR ağırlık seçimi: açıya verilen önem (Q_theta) arttıkça ne olur?"""
+    import matplotlib.pyplot as plt
     fig, ax = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
     print("\nLQR Q_theta taraması:")
     for qth in [1, 10, 100, 1000]:
@@ -115,13 +120,27 @@ def exp4_lqr_tuning():
     for a in ax:
         a.grid(alpha=0.3)
     fig.tight_layout()
-    fig.savefig(RESULTS / "lqr_tuning.png", dpi=150)
+    fig.savefig(output_dir / "lqr_tuning.png", dpi=150)
     plt.close(fig)
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Run cart-pole comparison experiments.")
+    parser.add_argument("--output-dir", default="runs")
+    args = parser.parse_args(argv)
+    names = ("compare_pid_lqr.png", "disturbance.png", "basin.png", "lqr_tuning.png")
+    try:
+        output_dir = prepare_output(args.output_dir, names)
+    except (FileExistsError, OSError) as exc:
+        parser.error(str(exc))
+    import matplotlib
+    matplotlib.use("Agg")
+    exp1_compare(output_dir)
+    exp2_disturbance(output_dir)
+    exp3_basin(output_dir)
+    exp4_lqr_tuning(output_dir)
+    print("Saved figures to", output_dir)
+
+
 if __name__ == "__main__":
-    exp1_compare()
-    exp2_disturbance()
-    exp3_basin()
-    exp4_lqr_tuning()
-    print("\nKaydedildi: results/compare_pid_lqr.png, disturbance.png, basin.png, lqr_tuning.png")
+    main()
