@@ -1,0 +1,29 @@
+name: Numerical characterization
+on:
+  push:
+    branches: [main, 'docs/portfolio-readiness']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  characterization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install numerical fixture dependency versions
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cartpole-venv"
+          "$RUNNER_TEMP/cartpole-venv/bin/python" -m pip install numpy==2.3.5 scipy==1.17.0
+          "$RUNNER_TEMP/cartpole-venv/bin/python" -c 'import sys,numpy,scipy; print(sys.version); print(numpy.__version__,scipy.__version__)'
+      - name: Run legacy numerical and mathematical checks
+        run: |
+          "$RUNNER_TEMP/cartpole-venv/bin/python" -B -m unittest discover -s tests -v
+          git diff --exit-code -- src requirements.txt results tests/fixtures
