@@ -102,3 +102,7 @@ No license has been selected in this repository.
 ## Explicit trajectory API (review candidate)
 
 See [the corrected sampled-trajectory contract](docs/explicit-trajectory.md). The new API preserves the final state and separates force inputs without changing the legacy experiment fixtures.
+
+## Sampled controller extension (proposed development milestone)
+
+The explicit trajectory API supports `SampledPID` (elapsed interval, reset, conditional integral anti-windup) and `SampledLQR` (validated positive weights and zero-order-hold local linear stability diagnostic). Match the PID actuator limit to the simulator's `u_max`; external disturbances do not enter the anti-windup calculation. Use a fresh controller or reset it explicitly for each trial. Legacy controllers and historical experiments remain unchanged. The spectral radius diagnostic applies only to the unsaturated local linear model; it is not a physical, nonlinear or global stability guarantee.
