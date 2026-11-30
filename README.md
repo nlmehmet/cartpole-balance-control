@@ -1,5 +1,9 @@
 # Cart-Pole Balance Control — PD and LQR
 
+[![Numerical characterization](https://github.com/nlmehmet/cartpole-balance-control/actions/workflows/characterization.yml/badge.svg?branch=main)](https://github.com/nlmehmet/cartpole-balance-control/actions/workflows/characterization.yml)
+
+[Verified development CI](https://github.com/nlmehmet/cartpole-balance-control/actions/runs/46375791304) · Current main status is shown by the badge.
+
 Nonlinear inverted-pendulum simulation and feedback-control comparison implemented with NumPy and SciPy. The project investigates how cart-position feedback and full-state optimal control improve upright balancing in a simplified robotics benchmark.
 
 [Turkish documentation / Türkçe](README.tr.md) · [Architecture and equations](docs/architecture.md) · [Engineering roadmap](docs/roadmap.md)
@@ -82,7 +86,7 @@ cartpole-experiments --output-dir runs/experiment-01
 cartpole-animate --output-dir runs/experiment-01
 ```
 
-The direct script commands remain available with the same `--output-dir` option. Outputs default to `runs/`, not the archived `results/` directory. Each CLI refuses to overwrite existing named outputs; choose a fresh directory for another run. Numerical simulation contracts remain legacy for this packaging milestone.
+The direct script commands remain available with the same `--output-dir` option. Outputs default to `runs/`, not the archived `results/` directory. Each CLI refuses to overwrite existing named outputs; choose a fresh directory for another run. The archived experiment commands retain legacy numerical contracts; the explicit trajectory and evidence APIs are available on main.
 
 ## Engineering validation
 
@@ -95,15 +99,15 @@ The existing suite checks the upright equilibrium, force signs, translation inva
 
 ## Limitations and next steps
 
-This is a simulation study, not a validated physical controller. Full-state sensing is assumed; measurement noise and estimation are absent. Gains are hand tuned, pivot friction is omitted, and nonlinear stability is not established. The current simulator omits the final integrated state, pads failed trajectories and has no PID reset or anti-windup API. These documented legacy behaviors are not future requirements. Planned work includes explicit simulation contracts, controller lifecycle, dependency tooling, reproducible outputs, and later state estimation and swing-up.
+This is a simulation study, not a validated physical controller. Full-state sensing is assumed; measurement noise and estimation are absent. Gains are hand tuned, pivot friction is omitted, and nonlinear stability is not established. The legacy simulator omits the final integrated state, pads failed trajectories and has no PID reset or anti-windup API. These documented legacy behaviors are not future requirements. The separate sampled API implements explicit contracts, controller lifecycle and reproducible outputs. State estimation and swing-up remain future work.
 
 No license has been selected in this repository.
 
-## Explicit trajectory API (review candidate)
+## Explicit trajectory API
 
 See [the corrected sampled-trajectory contract](docs/explicit-trajectory.md). The new API preserves the final state and separates force inputs without changing the legacy experiment fixtures.
 
-## Sampled controller extension (proposed development milestone)
+## Sampled controller extension
 
 The explicit trajectory API supports `SampledPID` (elapsed interval, reset, conditional integral anti-windup) and `SampledLQR` (validated positive weights and zero-order-hold local linear stability diagnostic). Match the PID actuator limit to the simulator's `u_max`; external disturbances do not enter the anti-windup calculation. Use a fresh controller or reset it explicitly for each trial. Legacy controllers and historical experiments remain unchanged. The spectral radius diagnostic applies only to the unsaturated local linear model; it is not a physical, nonlinear or global stability guarantee.
 
