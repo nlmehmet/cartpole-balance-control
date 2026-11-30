@@ -98,3 +98,7 @@ The existing suite checks the upright equilibrium, force signs, translation inva
 This is a simulation study, not a validated physical controller. Full-state sensing is assumed; measurement noise and estimation are absent. Gains are hand tuned, pivot friction is omitted, and nonlinear stability is not established. The current simulator omits the final integrated state, pads failed trajectories and has no PID reset or anti-windup API. These documented legacy behaviors are not future requirements. Planned work includes explicit simulation contracts, controller lifecycle, dependency tooling, reproducible outputs, and later state estimation and swing-up.
 
 No license has been selected in this repository.
+
+## Explicit trajectory API (review candidate)
+
+See [the corrected sampled-trajectory contract](docs/explicit-trajectory.md). The new API preserves the final state and separates force inputs without changing the legacy experiment fixtures.
