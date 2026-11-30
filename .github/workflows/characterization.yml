@@ -1,9 +1,9 @@
 name: Numerical characterization
 on:
   push:
-    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory']
+    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory', 'feat/sampled-controllers']
   pull_request:
-    branches: [main, 'docs/portfolio-readiness']
+    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory']
 permissions:
   contents: read
 jobs:

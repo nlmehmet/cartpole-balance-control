@@ -40,6 +40,9 @@ def simulate_trajectory(controller, initial_state, params: Params, *,
         raise ValueError("Positive finite duration, step, limits and physical parameters required")
     if not math.isfinite(params.b) or params.b < 0:
         raise ValueError("Friction must be finite and nonnegative")
+    limit = getattr(controller, "actuator_limit", None)
+    if limit is not None and limit != u_max:
+        raise ValueError("Controller actuator limit must match simulation u_max")
     ratio = duration / dt
     if not math.isfinite(ratio) or ratio > 1_000_000:
         raise ValueError("At most 1,000,000 intervals are supported")
