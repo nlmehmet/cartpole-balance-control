@@ -2,7 +2,10 @@
 import numpy as np
 from scipy.linalg import solve_continuous_are
 
-from dynamics import Params, linearized_matrices
+if __package__:
+    from .dynamics import Params, linearized_matrices
+else:
+    from dynamics import Params, linearized_matrices
 
 
 class PID:
