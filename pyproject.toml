@@ -15,6 +15,7 @@ visualization = ["matplotlib", "pillow"]
 [project.scripts]
 cartpole-experiments = "cartpole_balance.run_experiments:main"
 cartpole-animate = "cartpole_balance.animate:main"
+cartpole-evidence = "cartpole_balance.evidence:main"
 
 [tool.setuptools]
 packages = ["cartpole_balance"]
