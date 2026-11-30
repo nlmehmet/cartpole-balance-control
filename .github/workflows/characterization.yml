@@ -1,9 +1,9 @@
 name: Numerical characterization
 on:
   push:
-    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory', 'feat/sampled-controllers']
+    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory', 'feat/sampled-controllers', 'feat/trajectory-evidence']
   pull_request:
-    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory']
+    branches: [main, 'docs/portfolio-readiness', 'feat/explicit-trajectory', 'feat/sampled-controllers']
 permissions:
   contents: read
 jobs:
@@ -35,5 +35,7 @@ jobs:
           "$RUNNER_TEMP/cartpole-venv/bin/cartpole-experiments" --output-dir "$RUNNER_TEMP/cartpole-artifacts"
           "$RUNNER_TEMP/cartpole-venv/bin/cartpole-animate" --output-dir "$RUNNER_TEMP/cartpole-artifacts"
           for file in compare_pid_lqr.png disturbance.png basin.png lqr_tuning.png lqr_balance.gif; do test -s "$RUNNER_TEMP/cartpole-artifacts/$file"; done
+          "$RUNNER_TEMP/cartpole-venv/bin/cartpole-evidence" --output-dir "$RUNNER_TEMP/cartpole-numerical"
+          for file in states.csv forces.csv report.json; do test -s "$RUNNER_TEMP/cartpole-numerical/$file"; done
           cd "$GITHUB_WORKSPACE"
           git diff --exit-code -- results tests/fixtures

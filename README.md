@@ -106,3 +106,7 @@ See [the corrected sampled-trajectory contract](docs/explicit-trajectory.md). Th
 ## Sampled controller extension (proposed development milestone)
 
 The explicit trajectory API supports `SampledPID` (elapsed interval, reset, conditional integral anti-windup) and `SampledLQR` (validated positive weights and zero-order-hold local linear stability diagnostic). Match the PID actuator limit to the simulator's `u_max`; external disturbances do not enter the anti-windup calculation. Use a fresh controller or reset it explicitly for each trial. Legacy controllers and historical experiments remain unchanged. The spectral radius diagnostic applies only to the unsaturated local linear model; it is not a physical, nonlinear or global stability guarantee.
+
+## Numerical evidence (new trajectory API)
+
+After installing the package, run `cartpole-evidence --output-dir runs/evidence-01` with a nonexistent output directory. The report includes scenario parameters, source hashes, dependency versions, and hashes of separate state and interval-force CSV files. The example uses a fresh LQR controller and an explicit disturbance. The proposed success metric requires a completed run and all four state magnitudes within (0.1 m, 0.1 m/s, 0.02 rad, 0.1 rad/s) over the final one-second sampled window. These thresholds are proposed engineering choices, not calibrated acceptance criteria. This report must not be compared directly with the archived angle-only success masks. It is not proof of continuous or global stability.
