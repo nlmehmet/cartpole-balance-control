@@ -15,7 +15,7 @@ def summarize(trajectory, *, limits=(.1, .1, .02, .1), hold_seconds=1.):
         raise ValueError("Hold window must be positive and finite")
     t, states = trajectory.times, trajectory.states
     enough = t[-1] - t[0] >= hold_seconds
-    start = max(0, int(np.searchsorted(t, t[-1] - hold_seconds, side="right")) - 1)
+    start = int(np.searchsorted(t, t[-1] - hold_seconds, side="left"))
     settled = bool(enough and np.all(np.abs(states[start:]) <= limits))
     requested, applied = trajectory.requested_force, trajectory.applied_force
     peak = float(np.max(np.abs(applied))) if applied.size else 0.
