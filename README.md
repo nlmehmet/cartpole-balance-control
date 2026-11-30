@@ -1,67 +1,99 @@
-# Cart-Pole Denge Kontrolü: PID ve LQR
+# Cart-Pole Balance Control — PD and LQR
 
-Ters sarkaç (cart-pole) sisteminin **doğrusal olmayan** fiziğini sıfırdan (NumPy, RK4) simüle edip
-çubuğu dik tutmak için üç denetleyiciyi karşılaştırdım. Humanoid ve ayaklı robotlardaki denge
-kontrolünün en basit modelidir: dengesiz bir sistemi geri besleme ile ayakta tutmak.
+Nonlinear inverted-pendulum simulation and feedback-control comparison implemented with NumPy and SciPy. The project investigates how cart-position feedback and full-state optimal control improve upright balancing in a simplified robotics benchmark.
 
-![LQR animasyonu](results/lqr_balance.gif)
+[Turkish documentation / Türkçe](README.tr.md) · [Architecture and equations](docs/architecture.md) · [Engineering roadmap](docs/roadmap.md)
 
-## Model
-- Durum: `[x, x_dot, theta, theta_dot]`, giriş: arabaya uygulanan yatay kuvvet `u`
-- Doğrusal olmayan hareket denklemleri `src/dynamics.py` içinde, `theta = 0` civarında doğrusallaştırılmış
-  `A, B` matrisleri LQR için kullanıldı
-- Gerçekçilik için: kuvvet doygunluğu (±30 N), ray sınırı (|x| < 2.4 m), araba sürtünmesi, geçici dış itme
+![LQR balance simulation](results/lqr_balance.gif)
 
-## Denetleyiciler
-| Denetleyici | Fikir |
-|---|---|
-| **PID (sadece açı)** | `u = Kp·θ + Kd·θ̇` |
-| **PID + konum PD** | Açı PID'ine araba konumu ve hızı için PD terimleri eklendi |
-| **LQR** | Riccati denklemi ile `u = -K·s`; `Q = diag(1,1,10,1)`, `R = 0.1` |
+## Results at a glance
 
-## Sonuçlar
-**1. Aynı başlangıçtan (10° eğim) toparlanma**
+Reported finite-horizon simulation results from the existing experiments and [characterization baseline](tests/fixtures/README.md):
 
-![Karşılaştırma](results/compare_pid_lqr.png)
-
-Sadece açıya bakan PID çubuğu hızla dik tutuyor ama araba sürekli bir yöne kayıyor ve ~6.4 s'de
-raydan çıkıyor. Konum bilgisi (PID + konum PD veya LQR) bu sorunu çözüyor. Sebep: açıdan gelen
-geri besleme araba konumunu hiç görmediği için konum kontrol edilmeyen bir mod olarak kalıyor.
-
-**2. Dış bozucu (3. saniyede 15 N, 0.2 s itme)**
-
-![Bozucu](results/disturbance.png)
-
-**3. Başlangıç açısı taraması (2°–60°)**
-
-![Tarama](results/basin.png)
-
-| Denetleyici | En büyük başarılı başlangıç açısı | Başarılı deneme |
-|---|---|---|
-| PID (sadece açı) | 6° | 3/30 |
-| PID + konum PD | 46° | 23/30 |
+| Controller | Largest successful tested initial angle | Successful trials |
+| --- | ---: | ---: |
+| Angle-only PD | 6° | 3/30 |
+| Angle PD + cart-position PD | 46° | 23/30 |
 | LQR | 50° | 25/30 |
 
-Başarı kriteri: çubuk devrilmez (|θ| < 90°), araba raydan çıkmaz ve 10 s sonunda |θ| < 0.02 rad.
-Bu sınırlar doğrusallaştırmanın tek başına öngöreceği küçük açılardan çok daha geniş; yine de büyük
-açılarda kuvvet doygunluğu ve doğrusal olmayan etkiler belirleyici oluyor.
+The angle sweep uses 2° increments from 2° through 60°, zero initial velocities, a 10 s nominal horizon, and a 5 ms integration step. Success is the legacy simulator's criterion: no recorded boundary failure and final stored absolute pole angle below 0.02 rad. It is not a guarantee of full-state convergence, continuous-time safety or a global region of attraction.
 
-**4. LQR ağırlık ayarı (`Q_theta`)**
+## Model and implementation
 
-![LQR ayarı](results/lqr_tuning.png)
+- State: `[x, x_dot, theta, theta_dot]` in SI units; zero angle denotes upright.
+- Plant: point mass on a massless rod, nonlinear coupled dynamics and cart viscous friction.
+- Numerical integration: fixed-step fourth-order Runge–Kutta with held input.
+- Actuator: ±30 N saturation; external disturbance is added separately; cart track half-length is 2.4 m.
+- Control: angle PID implementation operated with zero integral gain in the reported trials (PD), optional position/velocity feedback, and continuous-time LQR using the upright linearization and Riccati equation.
 
-`Q_theta` büyüdükçe açı daha agresif düzeltiliyor ama gereken kuvvet de artıyor
-(`Q_theta=1`: ~7.7 N, `Q_theta=1000`: ~21.5 N).
-
-## Çalıştırma
-```bash
-pip install -r requirements.txt
-python src/run_experiments.py   # grafikleri üretir ve tabloyu yazdırır
-python src/animate.py           # GIF üretir
+```mermaid
+flowchart LR
+    S["Measured state"] --> C["PD / position PD / LQR"]
+    C --> A["Actuator saturation"]
+    A --> F["Sum of forces"]
+    D["External disturbance"] --> F
+    F --> P["Nonlinear plant + RK4"]
+    P --> S
+    P --> R["Trajectory and metrics"]
 ```
 
-## Sınırlılıklar
-- Tam durum ölçümü varsayıldı (gürültü ve durum kestirimi yok)
-- PID kazançları elle ayarlandı, otomatik optimizasyon yok
-- Sürtünme sadece arabada; çubuk mafsalı sürtünmesiz
-- Sonraki adım: ölçüm gürültüsü + Kalman filtresi, swing-up (aşağıdan kaldırma) denetleyicisi
+## Experiments
+
+### 1. Recovery from 10° initial tilt
+
+![Comparison of PD and LQR](results/compare_pid_lqr.png)
+
+The angle-only controller initially straightens the pole but does not regulate cart position; the cart leaves the track at approximately 6.4 s in the reported run. Position feedback and LQR avoid this failure in the same experiment.
+
+### 2. Disturbance rejection
+
+![Disturbance response](results/disturbance.png)
+
+A 15 N external force acts for 0.2 s starting at t = 3 s.
+
+### 3. Initial-angle sweep
+
+![Finite-horizon sweep](results/basin.png)
+
+The success counts above characterize the sampled initial conditions and selected gains, not an analytically established basin of attraction.
+
+### 4. LQR weighting
+
+![LQR angle weight tuning](results/lqr_tuning.png)
+
+The default LQR uses Q = diag(1, 1, 10, 1) and R = 0.1. Increasing the angle weight from 1 to 1000 increases the reported peak actuator force from about 7.7 N to 21.5 N.
+
+## Getting started
+
+From a disposable checkout, create a virtual environment (Python 3.12 is the historical fixture environment):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -B -m unittest discover -s tests -v
+```
+
+To regenerate the visual experiments in that disposable checkout:
+
+```bash
+python src/run_experiments.py
+python src/animate.py
+```
+
+These legacy scripts write to the checkout's `results/` directory. Do not overwrite the committed evidence in a working development checkout.
+
+## Engineering validation
+
+The existing suite checks the upright equilibrium, force signs, translation invariance, finite-difference linearization, CARE residuals and legacy trajectory fixtures. It exercises all 90 angle-sweep cases and documents existing timing and controller-state behavior.
+
+- [Architecture and numerical contracts](docs/architecture.md)
+- [Proposed ADR-0001](docs/decisions/ADR-0001-simulation-contracts.md)
+- [Immutable numerical fixtures and tolerances](tests/fixtures/README.md)
+- [Development roadmap](docs/roadmap.md)
+
+## Limitations and next steps
+
+This is a simulation study, not a validated physical controller. Full-state sensing is assumed; measurement noise and estimation are absent. Gains are hand tuned, pivot friction is omitted, and nonlinear stability is not established. The current simulator omits the final integrated state, pads failed trajectories and has no PID reset or anti-windup API. These documented legacy behaviors are not future requirements. Planned work includes explicit simulation contracts, controller lifecycle, dependency tooling, reproducible outputs, and later state estimation and swing-up.
+
+No license has been selected in this repository.
